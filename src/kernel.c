@@ -1,77 +1,40 @@
 #include <stdint.h>
-
+#include "multiboot.h"
+#include "framebuffer.h"
 #define VGA_COLUMNS 80
-#define VGA_ROWS    25
-#define VGA_MEMORY  ((volatile uint16_t *)0xB8000)
-
-enum {
-    COLOR_NORMAL = 0x0F,
-    COLOR_HEADER = 0x1F,
-    COLOR_ACCENT = 0x0B,
-    COLOR_SUCCESS = 0x0A,
-    COLOR_WARNING = 0x0E,
-    COLOR_MUTED = 0x08
-};
-
-static void vga_put_cell(unsigned int x, unsigned int y, char ch, uint8_t color)
-{
-    if (x >= VGA_COLUMNS || y >= VGA_ROWS) {
-        return;
-    }
-
-    VGA_MEMORY[y * VGA_COLUMNS + x] =
-        ((uint16_t)color << 8) | (uint8_t)ch;
+#define VGA_ROWS 25
+#define VGA_MEMORY ((volatile uint16_t *)0xB8000)
+enum { COLOR_NORMAL=0x0F, COLOR_HEADER=0x1F, COLOR_SUCCESS=0x0A, COLOR_WARNING=0x0E };
+static void vga_put(unsigned int x,unsigned int y,char c,uint8_t color){
+ if(x<VGA_COLUMNS&&y<VGA_ROWS)VGA_MEMORY[y*VGA_COLUMNS+x]=((uint16_t)color<<8)|(uint8_t)c;
 }
-
-static void vga_clear(void)
-{
-    for (unsigned int y = 0; y < VGA_ROWS; ++y) {
-        for (unsigned int x = 0; x < VGA_COLUMNS; ++x) {
-            vga_put_cell(x, y, ' ', COLOR_NORMAL);
-        }
-    }
+static void vga_fallback(void){
+ for(unsigned int y=0;y<VGA_ROWS;y++)for(unsigned int x=0;x<VGA_COLUMNS;x++)vga_put(x,y,' ',COLOR_NORMAL);
+ const char *a="EMULATOR-OS  |  NES PROFILE";
+ const char *b="[OK] MULTIBOOT KERNEL STARTED";
+ const char *c="[!!] VBE FRAMEBUFFER UNAVAILABLE";
+ const char *d="CHECK GRUB GFXMODE / BIOS VBE SUPPORT";
+ for(unsigned int i=0;a[i];i++)vga_put(2+i,0,a[i],COLOR_HEADER);
+ for(unsigned int i=0;b[i];i++)vga_put(5+i,5,b[i],COLOR_SUCCESS);
+ for(unsigned int i=0;c[i];i++)vga_put(5+i,7,c[i],COLOR_WARNING);
+ for(unsigned int i=0;d[i];i++)vga_put(5+i,9,d[i],COLOR_NORMAL);
 }
-
-static void vga_fill_row(unsigned int y, uint8_t color)
-{
-    for (unsigned int x = 0; x < VGA_COLUMNS; ++x) {
-        vga_put_cell(x, y, ' ', color);
-    }
+static void graphics_splash(void){
+ int w=(int)fb_width(),h=(int)fb_height();
+ int pw=w>560?520:w-40,px=(w-pw)/2,py=(h-300)/2;
+ fb_clear(0x080D18);fb_fill_rect(0,0,w,10,0x18A0A8);fb_fill_rect(0,h-10,w,10,0xE34B4B);
+ fb_fill_rect(px,py,pw,300,0x111B2C);fb_draw_rect(px,py,pw,300,0x334B70);
+ fb_fill_rect(px+24,py+24,8,8,0x18A0A8);fb_fill_rect(px+40,py+24,8,8,0xE34B4B);
+ fb_fill_rect(px+56,py+24,8,8,0xE9B44C);
+ fb_draw_text(px+32,py+62,"EMULATOR-OS",0xF3F6FC,3);
+ fb_draw_text(px+32,py+112,"NES GAMING PROFILE",0x55D6D0,2);
+ fb_fill_rect(px+32,py+154,pw-64,2,0x334B70);
+ fb_fill_rect(px+32,py+180,10,10,0x39C46A);fb_draw_text(px+52,py+180,"FRAMEBUFFER ONLINE",0xDCE6F3,1);
+ fb_fill_rect(px+32,py+210,10,10,0xE9B44C);fb_draw_text(px+52,py+210,"WAITING FOR USB GAME LIBRARY",0xDCE6F3,1);
+ fb_draw_text(px+32,py+262,"PENTIUM 4 - 32 BIT",0x8FA3BF,1);
 }
-
-static void vga_write(unsigned int x, unsigned int y,
-                      const char *text, uint8_t color)
-{
-    while (*text != '\0' && x < VGA_COLUMNS) {
-        vga_put_cell(x, y, *text, color);
-        ++x;
-        ++text;
-    }
-}
-
-void kernel_main(void)
-{
-    vga_clear();
-
-    vga_fill_row(0, COLOR_HEADER);
-    vga_fill_row(24, COLOR_HEADER);
-
-    vga_write(2, 0, "EMULATOR-OS", COLOR_HEADER);
-    vga_write(57, 0, "NES PROFILE  v0.1", COLOR_HEADER);
-
-    vga_write(29, 5, "EMULATOR-OS", COLOR_ACCENT);
-    vga_write(22, 8, "LEGACY X86 GAMING SYSTEM", COLOR_NORMAL);
-
-    vga_write(5, 12, "[OK] Multiboot kernel started", COLOR_SUCCESS);
-    vga_write(5, 14, "[OK] VGA text framebuffer available", COLOR_SUCCESS);
-    vga_write(5, 16, "[..] USB storage driver: not implemented", COLOR_WARNING);
-    vga_write(5, 17, "[..] FAT32 game library: not implemented", COLOR_WARNING);
-    vga_write(5, 18, "[..] NES emulator: not implemented", COLOR_WARNING);
-
-    vga_write(5, 21, "NEXT: USB HOST + MASS STORAGE + FAT32", COLOR_MUTED);
-    vga_write(26, 24, "PENTIUM 4 / 32-BIT", COLOR_HEADER);
-
-    for (;;) {
-        __asm__ volatile ("hlt");
-    }
+void kernel_main(uint32_t magic,const multiboot_info_t *info){
+ if(magic!=MULTIBOOT_BOOTLOADER_MAGIC||!fb_init_from_multiboot(info))vga_fallback();
+ else graphics_splash();
+ for(;;)__asm__ volatile("hlt");
 }
