@@ -56,7 +56,8 @@ void fb_clear(uint32_t rgb) {
 void fb_fill_rect(int x,int y,int w,int h,uint32_t rgb) {
  int x0=x,y0=y,x1=x+w,y1=y+h;
  if(!g_fb.ready||w<=0||h<=0)return;
- if(x0<0)x0=0;if(y0<0)y0=0;
+ if (x0 < 0) x0 = 0;
+ if (y0 < 0) y0 = 0;
  if(x1>(int)g_fb.width)x1=(int)g_fb.width;
  if(y1>(int)g_fb.height)y1=(int)g_fb.height;
  for(int py=y0;py<y1;py++)for(int px=x0;px<x1;px++)put_pixel(px,py,rgb);
@@ -85,11 +86,22 @@ static int glyph_index(char c){if(c>='A'&&c<='Z')return c-'A';if(c>='a'&&c<='z')
 void fb_draw_text(int x,int y,const char *s,uint32_t rgb,unsigned int scale){
  if(!g_fb.ready||!s||!scale)return;
  while(*s){char c=*s++;int n=glyph_index(c);
-  if(n>=0)for(int col=0;col<5;col++)for(int row=0;row<7;row++)
-   if(font5x7[n][col]&(1u<<row))fb_fill_rect(x+col*(int)scale,y+row*(int)scale,(int)scale,(int)scale,rgb);
-  else if(c=='-')fb_fill_rect(x,y+3*(int)scale,5*(int)scale,(int)scale,rgb);
-  else if(c==':'){fb_fill_rect(x+2*(int)scale,y+(int)scale,(int)scale,(int)scale,rgb);fb_fill_rect(x+2*(int)scale,y+5*(int)scale,(int)scale,(int)scale,rgb);}
-  else if(c=='.')fb_fill_rect(x+2*(int)scale,y+6*(int)scale,(int)scale,(int)scale,rgb);
+  if (n >= 0) {
+   for (int col = 0; col < 5; ++col) {
+    for (int row = 0; row < 7; ++row) {
+     if (font5x7[n][col] & (1u << row))
+      fb_fill_rect(x + col * (int)scale, y + row * (int)scale,
+                   (int)scale, (int)scale, rgb);
+    }
+   }
+  } else if (c == '-') {
+   fb_fill_rect(x, y + 3 * (int)scale, 5 * (int)scale, (int)scale, rgb);
+  } else if (c == ':') {
+   fb_fill_rect(x + 2 * (int)scale, y + (int)scale, (int)scale, (int)scale, rgb);
+   fb_fill_rect(x + 2 * (int)scale, y + 5 * (int)scale, (int)scale, (int)scale, rgb);
+  } else if (c == '.') {
+   fb_fill_rect(x + 2 * (int)scale, y + 6 * (int)scale, (int)scale, (int)scale, rgb);
+  }
   x+=6*(int)scale;
  }
 }
@@ -98,7 +110,9 @@ void fb_blit_indexed(const uint8_t *pixels,uint32_t pitch,uint32_t sw,uint32_t s
  if(!g_fb.ready||!pixels||!palette||!sw||!sh)return;
  if((uint64_t)g_fb.width*sh<=(uint64_t)g_fb.height*sw){dw=g_fb.width;dh=(uint32_t)((uint64_t)sh*dw/sw);}
  else{dh=g_fb.height;dw=(uint32_t)((uint64_t)sw*dh/sh);}
- if(!dw||!dh)return;left=(g_fb.width-dw)/2;top=(g_fb.height-dh)/2;
+ if (!dw || !dh) return;
+ left = (g_fb.width - dw) / 2;
+ top = (g_fb.height - dh) / 2;
  for(uint32_t y=0;y<dh;y++){uint32_t sy=(uint32_t)((uint64_t)y*sh/dh);const uint8_t *row=pixels+sy*pitch;
   for(uint32_t x=0;x<dw;x++){uint32_t sx=(uint32_t)((uint64_t)x*sw/dw);put_pixel((int)(left+x),(int)(top+y),palette[row[sx]]);}
  }
