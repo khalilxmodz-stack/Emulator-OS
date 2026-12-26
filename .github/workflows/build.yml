@@ -24,7 +24,9 @@ jobs:
       - name: Build kernel and ISO
         run: |
           make clean
-          make all check
+          make build/kernel.elf
+          make check
+          make all
           test -s build/emulator-os-nes-v0.1.iso
 
       - name: Upload bootable ISO
