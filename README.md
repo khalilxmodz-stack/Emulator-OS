@@ -1,3 +1,5 @@
+[![Build Emulator-OS NES ISO](https://github.com/khalilxmodz-stack/Emulator-OS/actions/workflows/build.yml/badge.svg)](https://github.com/khalilxmodz-stack/Emulator-OS/actions/workflows/build.yml)
+
 # Emulator-OS
 
 **Emulator-OS** is a lightweight, modular operating-system project intended to host dedicated gaming and emulation environments. The first development target is an NES-focused gaming system for legacy x86 PCs.
